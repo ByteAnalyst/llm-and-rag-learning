@@ -11,18 +11,21 @@ def get_topic(topic: str):
 available_tools = {'get_topic': get_topic}
 
 messages= [
-        {'role': 'system', 'content': 'You are a study tutor who explain things in easy language and You must always end with a question to check understanding.'},
-        {'role': 'user', 'content': 'I am a beginner, explain what an LLM is'}
-    ]
+        {
+    'role': 'system',
+    'content': (
+        "You are a patient study tutor who explains things in simple language. "
+        "When the student asks for a quiz, use the quiz tool. "
+        "Show only the question and the four options, and never reveal the correct answer. "
+        "When the student replies with an option, say clearly whether it is correct or wrong, "
+    )
+},
+        {'role': 'user', 'content': 'Give me a quiz on photosynthesis'}
+]
 
 response = ollama.chat(
     model= 'llama3.2:1b',
-
-    messages= [
-        {'role': 'system', 'content': 'You are a study tutor who explain things in easy language and You must always end with a question to check understanding.'},
-        {'role': 'user', 'content': 'Photosenthesis'}
-    ],
-
+    messages=messages,
     options= {
         'temperature': 0.5,
         'num_predict': 300,
@@ -30,3 +33,24 @@ response = ollama.chat(
 
     tools= [get_topic],
 )
+
+if response.message.tool_calls:
+    messages.append(response.message)
+
+    for tool in response.message.tool_calls:
+        if tool.function.name == 'get_topic':
+
+            result = get_topic(**tool.function.arguments)
+
+        messages.append({
+            'role': 'tool',
+            'content': str(result),
+        })
+
+    final_response = ollama.chat(
+        model= 'llama3.2:1b',
+
+        messages= messages
+    )
+
+    print(final_response.message.content)
