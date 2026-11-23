@@ -1,6 +1,7 @@
 import streamlit as st
 from llm import chat
 
+from tools import current_answer
 st.title('Study Buddy')
 
 if 'history' not in st.session_state:
@@ -18,8 +19,19 @@ if user_text:
     with st.chat_message('user'):
         st.write(user_text)
 
-    response = chat(st.session_state.history)
-    reply = response.message.content
-    st.session_state.history.append({"role": "assistant", "content": reply})
-    with st.chat_message("assistant"):
-        st.write(reply)
+    letter = user_text.strip().upper()
+    correct = current_answer["letter"]
+
+    if correct and letter in ["A", "B", "C", "D"]:
+        if letter == correct:
+            reply = "Correct! Well done."
+        else:
+            reply = f"Wrong. The correct answer was {correct}."
+            current_answer["letter"] = None
+    else:
+        reply = chat(st.session_state.history)
+         
+
+        st.session_state.history.append({"role": "assistant", "content": reply})
+        with st.chat_message("assistant"):
+            st.write(reply)

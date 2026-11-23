@@ -34,16 +34,7 @@ def chat(messages):
             func = available_tools[call.function.name]
 
             result = func(**call.function.arguments)
+            print("TOOL RESULT:", result)
+            return str(result)
 
-            full_messages.append({
-                'role': 'tool',
-                'content': str(result),
-            })
-
-        final_response = ollama.chat(
-            model= 'llama3.2:1b',
-
-            messages= full_messages
-        )
-
-    return final_response
+        return response.message.content
