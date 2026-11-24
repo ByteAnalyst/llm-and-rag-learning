@@ -1,7 +1,8 @@
+import ollama
 import streamlit as st
 from llm import chat
-
 from tools import current_answer
+
 st.title('Study Buddy')
 
 if 'history' not in st.session_state:
@@ -14,24 +15,22 @@ for msg in st.session_state.history:
 user_text = st.chat_input('Type something...')
 
 if user_text:
-
     st.session_state.history.append({'role': 'user', 'content': user_text})
     with st.chat_message('user'):
         st.write(user_text)
 
     letter = user_text.strip().upper()
-    correct = current_answer["letter"]
+    correct = current_answer.get("letter")  
 
     if correct and letter in ["A", "B", "C", "D"]:
         if letter == correct:
             reply = "Correct! Well done."
         else:
             reply = f"Wrong. The correct answer was {correct}."
-            current_answer["letter"] = None
+        current_answer["letter"] = None
     else:
         reply = chat(st.session_state.history)
-         
 
-        st.session_state.history.append({"role": "assistant", "content": reply})
-        with st.chat_message("assistant"):
-            st.write(reply)
+    st.session_state.history.append({"role": "assistant", "content": reply})
+    with st.chat_message("assistant"):
+        st.write(reply)
