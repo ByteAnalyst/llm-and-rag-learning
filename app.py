@@ -20,7 +20,7 @@ if user_text:
         st.write(user_text)
 
     letter = user_text.strip().upper()
-    correct = current_answer.get("letter")  
+    correct = current_answer.get("letter")
 
     if correct and letter in ["A", "B", "C", "D"]:
         if letter == correct:
@@ -28,9 +28,10 @@ if user_text:
         else:
             reply = f"Wrong. The correct answer was {correct}."
         current_answer["letter"] = None
+        with st.chat_message("assistant"):
+            st.write(reply)
     else:
-        reply = chat(st.session_state.history)
+        with st.chat_message("assistant"):
+            reply = st.write_stream(chat(st.session_state.history))
 
     st.session_state.history.append({"role": "assistant", "content": reply})
-    with st.chat_message("assistant"):
-        st.write(reply)
