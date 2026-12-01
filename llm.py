@@ -1,20 +1,35 @@
 import ollama
 import streamlit as st
+from config import MODEL
 from tools import get_topic, available_tools
+from embeddings import quiz_score
 
-MODEL = 'llama3.2:1b'
+def wants_quiz(messages):
+    last = messages[-1]["content"]
+    score = quiz_score(last)
+    print("QUIZ SCORE:", score)
+    return score >= 0.7
+
 MAX_MESSAGES = 10   
 BATCH_SIZE = 4     
+
+QUIZ_WORDS = ["quiz", "test me", "mcq", "multiple choice", "question me"]
+
+
+def wants_quiz(messages):
+    last = messages[-1]["content"].lower()
+    return any(word in last for word in QUIZ_WORDS)
 
 SYSTEM_MESSAGE = {
     'role': 'system',
     'content': (
-        "You are a patient study tutor who explains things in simple language. "
-        "Keep explanations to at most five sentences, then end with one short check question. "
-        "Only use the quiz tool when the student clearly asks for a quiz or test. "
-        "For greetings and normal questions, just reply in words. "
-        "Show only the question and the four options, and never reveal the correct answer. "
-    )
+    "You are a patient study tutor who explains things in simple language. "
+    "Keep explanations to at most five sentences, then end with one short check question. "
+    "The check question must be an open question that the student answers in words. "
+    "Never give options like A, B, C or D in a check question. "
+    "Multiple choice quizzes are made only by the quiz tool, and only when the student asks for a quiz or test. "
+    "For greetings and normal questions, just reply in words."
+)
 }
 
 
@@ -70,24 +85,23 @@ def build_messages(messages):
 def chat(messages):
     full_messages = build_messages(messages)
 
-    # Step 1: quick check, no streaming, tool attached
-    response = ollama.chat(
-        model=MODEL,
-        messages=full_messages,
-        options={'temperature': 0.2, 'num_predict': 300},
-        tools=[get_topic],
-    )
+    # Only offer the quiz tool when the student actually asks for a quiz
+    if wants_quiz(messages):
+        response = ollama.chat(
+            model=MODEL,
+            messages=full_messages,
+            options={'temperature': 0.2, 'num_predict': 300},
+            tools=[get_topic],
+        )
+        if response.message.tool_calls:
+            for call in response.message.tool_calls:
+                func = available_tools[call.function.name]
+                result = func(**call.function.arguments)
+                print("TOOL RESULT:", result)
+                yield str(result)
+            return
 
-    # Step 2: if the model wants the quiz tool, run it and send the result as one piece
-    if response.message.tool_calls:
-        for call in response.message.tool_calls:
-            func = available_tools[call.function.name]
-            result = func(**call.function.arguments)
-            print("TOOL RESULT:", result)
-            yield str(result)
-        return
-
-    # Step 3: normal question, ask again with streaming, no tool
+    # Normal question (or the model skipped the tool): stream the answer, no tool
     stream = ollama.chat(
         model=MODEL,
         messages=full_messages,

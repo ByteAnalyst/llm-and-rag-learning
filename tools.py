@@ -1,7 +1,23 @@
 import ollama
 import re 
+from config import MODEL
 
 current_answer = {"letter": None}
+
+def verify_quiz(question_text, letter):
+    check_prompt = (
+        "Answer this multiple choice question. "
+        "Reply with only one letter: A, B, C or D.\n\n" + question_text
+    )
+    response = ollama.chat(
+        model=MODEL,
+        messages=[{"role": "user", "content": check_prompt}],
+        options={"temperature": 0},
+    )
+    match = re.search(r"\b([A-Da-d])\b", response.message.content)
+    if not match:
+        return False
+    return match.group(1).upper() == letter
 
 def get_topic(topic: str = "general", **kwargs):
     """
@@ -25,7 +41,7 @@ def get_topic(topic: str = "general", **kwargs):
 
     for attempt in range(3):  
         response = ollama.chat(
-            model="llama3.2:1b",
+            model=MODEL,
             messages=[{"role": "user", "content": prompt}],
             options={"temperature": 0.3},
         )
@@ -34,10 +50,12 @@ def get_topic(topic: str = "general", **kwargs):
     
         match = re.search(r"answer:\s*\**\s*([A-Da-d])\b", text, re.IGNORECASE)
         if match:
-            current_answer["letter"] = match.group(1).upper()
-            question = text[:match.start()]  
-            return f'{question.strip()} \n Reply with A, B, C or D.'
-
+            letter = match.group(1).upper()
+            question = text[:match.start()].strip()
+            if verify_quiz(question, letter):
+                current_answer["letter"] = letter
+                question_text = question.replace("\n", "  \n")
+                return f'{question_text}\n\nReply with A, B, C or D.'
     current_answer["letter"] = None
     return "Sorry, I couldn't make a quiz this time. Please ask again."  
 
