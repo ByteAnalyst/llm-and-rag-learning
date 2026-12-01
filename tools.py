@@ -6,9 +6,11 @@ current_answer = {"letter": None}
 
 def verify_quiz(question_text, letter):
     check_prompt = (
-        "Answer this multiple choice question. "
-        "Reply with only one letter: A, B, C or D.\n\n" + question_text
-    )
+    "Answer this multiple choice question. "
+    "Reply with only one letter: A, B, C or D. "
+    "If none of the options is correct, or more than one is correct, reply with X.\n\n"
+    + question_text
+)
     response = ollama.chat(
         model=MODEL,
         messages=[{"role": "user", "content": check_prompt}],
@@ -36,7 +38,10 @@ def get_topic(topic: str = "general", **kwargs):
         "C. Red\n"
         "D. Green\n"
         "ANSWER: A"
+        "Exactly one option must be clearly correct and the other three clearly wrong. "
+        "Do not use options that could all be partly true. "
         "Remember: the last line must be ANSWER: and one letter.\n"
+        
     )
 
     for attempt in range(3):  

@@ -2,7 +2,7 @@ import ollama
 import streamlit as st
 from config import MODEL
 from tools import get_topic, available_tools
-from embeddings import quiz_score
+from embedding import quiz_score
 
 def wants_quiz(messages):
     last = messages[-1]["content"]
@@ -13,12 +13,6 @@ def wants_quiz(messages):
 MAX_MESSAGES = 10   
 BATCH_SIZE = 4     
 
-QUIZ_WORDS = ["quiz", "test me", "mcq", "multiple choice", "question me"]
-
-
-def wants_quiz(messages):
-    last = messages[-1]["content"].lower()
-    return any(word in last for word in QUIZ_WORDS)
 
 SYSTEM_MESSAGE = {
     'role': 'system',
