@@ -37,7 +37,7 @@ def get_topic(topic: str = "general", **kwargs):
         "B. Purple\n"
         "C. Red\n"
         "D. Green\n"
-        "ANSWER: A"
+        "ANSWER: A\n"
         "Exactly one option must be clearly correct and the other three clearly wrong. "
         "Do not use options that could all be partly true. "
         "Remember: the last line must be ANSWER: and one letter.\n"
